@@ -1,0 +1,73 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}EyeOnCrypto{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<!-- ── Scrolling Ticker Bar ── -->
+<div id="ticker-bar">
+  <div id="ticker-inner">
+    <span style="color:var(--muted);font-size:0.75rem;padding:0 1rem;">Loading prices…</span>
+  </div>
+</div>
+
+<!-- ── Navbar ── -->
+<nav class="navbar">
+  <div style="display:flex;align-items:center;justify-content:space-between;width:100%;max-width:1280px;margin:0 auto;">
+    <a class="navbar-brand" href="{% url 'home' %}">Eye<span>On</span>Crypto</a>
+    <div style="display:flex;align-items:center;gap:0.25rem;flex-wrap:wrap;">
+      <a class="nav-link {% block nav_home %}{% endblock %}"    href="{% url 'home' %}">Home</a>
+      <a class="nav-link {% block nav_markets %}{% endblock %}" href="{% url 'markets' %}">Markets</a>
+      <a class="nav-link {% block nav_live %}{% endblock %}"    href="{% url 'live_prices' %}">
+        Live <span class="nav-badge">●</span>
+      </a>
+      <a class="nav-link {% block nav_news %}{% endblock %}"    href="{% url 'news' %}">News</a>
+      <a class="nav-link" href="{% url 'api_status' %}" title="API Status" style="font-size:0.7rem;color:var(--muted);">⚡ API</a>
+      {% if user.is_authenticated %}
+        <a class="nav-link {% block nav_watch %}{% endblock %}" href="{% url 'watchlist' %}">Watchlist</a>
+        <a class="nav-link {% block nav_port %}{% endblock %}"  href="{% url 'portfolio' %}">Portfolio</a>
+        <a class="nav-link" href="{% url 'logout' %}">Logout</a>
+        <span style="font-size:0.75rem;color:var(--muted);padding:0 0.5rem;">{{ user.username }}</span>
+      {% else %}
+        <a class="nav-link" href="{% url 'login' %}">Login</a>
+        <a class="btn-accent" href="{% url 'register' %}" style="font-size:0.78rem;padding:0.4rem 1rem;">Sign Up</a>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+
+<!-- ── Flash Messages ── -->
+<div style="max-width:1280px;margin:0 auto;padding:0 1.5rem;">
+  {% if messages %}
+  <div class="alert-wrap" style="margin-top:1rem;">
+    {% for message in messages %}
+    <div class="alert-msg alert-{{ message.tags }}">
+      <span>{{ message }}</span>
+      <button class="close-btn">✕</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+{% block content %}{% endblock %}
+
+<footer>
+  &copy; 2026 <span>EyeOnCrypto</span> — Powered by <a href="https://www.coingecko.com" target="_blank" style="color:var(--accent);text-decoration:none;">CoinGecko API</a>. Not financial advice.
+</footer>
+
+<!-- Declare coin IDs for the live poller (set per-page) -->
+{% block coin_ids %}{% endblock %}
+<script src="{% static 'js/script.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

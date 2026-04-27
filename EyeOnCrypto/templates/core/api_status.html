@@ -1,0 +1,55 @@
+{% extends 'core/base.html' %}
+{% block title %}API Status — EyeOnCrypto{% endblock %}
+
+{% block content %}
+<div class="page-wrap" style="max-width:700px;">
+  <div class="section-title"><span class="dot"></span> API Connection Status</div>
+  <p style="color:var(--muted);font-size:0.85rem;margin-bottom:1.75rem;">
+    Run this page to check which data sources are reachable from your server.
+    Live price updates in the browser use <strong style="color:var(--accent)">Binance</strong> directly —
+    those are unaffected by server-side connectivity.
+  </p>
+
+  <div class="data-table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Service</th><th>Status</th><th>Latency</th><th>Details</th></tr>
+      </thead>
+      <tbody>
+        {% for r in results %}
+        <tr>
+          <td style="font-family:var(--font-head);font-weight:600;">{{ r.name }}</td>
+          <td>
+            {% if r.status == 'ok' %}
+            <span style="color:var(--green);font-size:0.85rem;">✔ Connected</span>
+            {% else %}
+            <span style="color:var(--red);font-size:0.85rem;">✖ Failed</span>
+            {% endif %}
+          </td>
+          <td style="color:var(--muted);font-family:var(--font-mono);font-size:0.82rem;">{{ r.ms }}ms</td>
+          <td style="color:var(--muted);font-size:0.78rem;">
+            {% if r.error %}{{ r.error|truncatechars:80 }}{% else %}OK{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-top:1.5rem;">
+    <div style="font-family:var(--font-head);font-weight:700;margin-bottom:1rem;">How live prices work</div>
+    <div style="font-size:0.84rem;color:var(--muted);line-height:1.8;">
+      <p><span style="color:var(--accent);">1. Page load</span> — Django fetches market data from <strong>CoinGecko</strong> server-side with a 30s cache. If CoinGecko is unreachable, mock data is shown.</p>
+      <p style="margin-top:0.5rem;"><span style="color:var(--accent);">2. Live updates (every 15s)</span> — Your <strong>browser</strong> calls the <strong>Binance public REST API</strong> directly. This bypasses Django entirely, so server connectivity doesn't matter. Prices flash green/red when they change.</p>
+      <p style="margin-top:0.5rem;"><span style="color:var(--accent);">3. Fallback</span> — If Binance is unreachable from the browser, the JS falls back to <code>/api/prices/</code> which calls CoinGecko server-side.</p>
+    </div>
+  </div>
+
+  <div style="margin-top:1.5rem;padding:1.25rem;background:rgba(0,229,255,0.06);border:1px solid rgba(0,229,255,0.2);border-radius:12px;font-size:0.83rem;color:var(--muted);">
+    <strong style="color:var(--accent);">Troubleshooting:</strong>
+    If CoinGecko is blocked on your server, your page loads will show mock/cached data.
+    Live price updates in the browser will still work via Binance.
+    To fix server-side: ensure your firewall allows outbound HTTPS to <code>api.coingecko.com</code>.
+  </div>
+</div>
+{% endblock %}

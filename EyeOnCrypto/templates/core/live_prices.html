@@ -1,0 +1,84 @@
+{% extends 'core/base.html' %}
+{% block title %}Live Prices — EyeOnCrypto{% endblock %}
+{% block nav_live %}active{% endblock %}
+
+{% block coin_ids %}<script>const COIN_IDS = {{ coin_ids_json|safe }};</script>{% endblock %}
+
+{% block content %}
+<div class="page-wrap">
+
+  <!-- Header -->
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1.75rem;">
+    <div class="section-title" style="margin-bottom:0;"><span class="dot"></span> Live Prices</div>
+    <div style="display:flex;align-items:center;gap:1rem;">
+      <div id="live-status" style="font-size:0.75rem;color:var(--muted);">Connecting…</div>
+      <!-- Countdown ring: resets every 30s -->
+      <div class="refresh-ring" title="Auto-refresh every 30s">
+        <svg viewBox="0 0 28 28" width="28" height="28">
+          <circle id="countdown-ring" cx="14" cy="14" r="12"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <p style="color:var(--muted);font-size:0.82rem;margin-bottom:1.75rem;">
+    Prices auto-refresh every 30 seconds via CoinGecko API. Flash <span class="up">green</span> = price up, <span class="down">red</span> = price down since last update.
+  </p>
+
+  <div class="live-grid">
+    {% for coin in coins %}
+    <div class="live-card" onclick="location.href='/coin/{{ coin.id }}/'">
+      <div class="lc-top">
+        <img src="{{ coin.image }}" alt="{{ coin.name }}">
+        <div>
+          <div class="lc-name">{{ coin.name }}</div>
+          <div class="lc-sym">{{ coin.symbol|upper }} · #{{ coin.market_cap_rank }}</div>
+        </div>
+      </div>
+      <div class="lc-price" data-price-id="{{ coin.id }}">
+        ${{ coin.current_price|floatformat:4 }}
+      </div>
+      <div class="lc-changes">
+        <div>
+          <div class="lc-label">1h</div>
+          <div data-change1h-id="{{ coin.id }}"
+               class="{% if coin.price_change_percentage_1h_in_currency >= 0 %}up{% else %}down{% endif %}">
+            {% if coin.price_change_percentage_1h_in_currency >= 0 %}+{% endif %}{{ coin.price_change_percentage_1h_in_currency|floatformat:2 }}%
+          </div>
+        </div>
+        <div>
+          <div class="lc-label">24h</div>
+          <div data-change-id="{{ coin.id }}"
+               class="{% if coin.price_change_percentage_24h >= 0 %}up{% else %}down{% endif %}">
+            {% if coin.price_change_percentage_24h >= 0 %}+{% endif %}{{ coin.price_change_percentage_24h|floatformat:2 }}%
+          </div>
+        </div>
+        <div>
+          <div class="lc-label">7d</div>
+          <div class="{% if coin.price_change_percentage_7d_in_currency >= 0 %}up{% else %}down{% endif %}">
+            {% if coin.price_change_percentage_7d_in_currency >= 0 %}+{% endif %}{{ coin.price_change_percentage_7d_in_currency|floatformat:2 }}%
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Countdown ring animation (30s)
+const ring = document.getElementById('countdown-ring');
+const circumference = 75.4;
+let elapsed = 0;
+if (ring) {
+  setInterval(() => {
+    elapsed = (elapsed + 1) % 30;
+    const offset = circumference - (elapsed / 30) * circumference;
+    ring.style.strokeDashoffset = offset;
+  }, 1000);
+}
+</script>
+{% endblock %}

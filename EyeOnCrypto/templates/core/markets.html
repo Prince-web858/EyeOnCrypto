@@ -1,0 +1,65 @@
+{% extends 'core/base.html' %}
+{% block title %}Markets — EyeOnCrypto{% endblock %}
+{% block nav_markets %}active{% endblock %}
+{% block coin_ids %}<script>const COIN_IDS = {{ coin_ids_json|safe }};</script>{% endblock %}
+
+{% block content %}
+<div class="page-wrap">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
+    <div class="section-title" style="margin-bottom:0;"><span class="dot"></span> Crypto Markets</div>
+    <span id="live-status" style="font-size:0.72rem;color:var(--muted);">Connecting…</span>
+  </div>
+
+  <div class="search-bar">
+    <input type="text" id="market-search" placeholder="Search coins by name or symbol…" value="{{ query }}">
+  </div>
+
+  {% if coins %}
+  <div class="coin-table-wrap">
+    <table class="coin-table">
+      <thead>
+        <tr>
+          <th>#</th><th style="text-align:left;">Coin</th>
+          <th>Price</th><th>1h %</th><th>24h %</th><th>7d %</th>
+          <th>Market Cap</th><th>Volume 24h</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for coin in coins %}
+        <tr class="coin-row" data-name="{{ coin.name|lower }} {{ coin.symbol|lower }}"
+            onclick="location.href='{% url 'coin_detail' coin.id %}'">
+          <td><span class="rank-badge">{{ coin.market_cap_rank }}</span></td>
+          <td>
+            <div class="coin-name-cell">
+              <img src="{{ coin.image }}" alt="{{ coin.name }}">
+              <div><div class="name">{{ coin.name }}</div><div class="sym">{{ coin.symbol }}</div></div>
+            </div>
+          </td>
+          <td class="price" data-price-id="{{ coin.id }}">${{ coin.current_price|floatformat:4 }}</td>
+          <td data-change1h-id="{{ coin.id }}"
+              class="{% if coin.price_change_percentage_1h_in_currency >= 0 %}up{% else %}down{% endif %}">
+            {% if coin.price_change_percentage_1h_in_currency >= 0 %}+{% endif %}{{ coin.price_change_percentage_1h_in_currency|floatformat:2 }}%
+          </td>
+          <td data-change-id="{{ coin.id }}"
+              class="{% if coin.price_change_percentage_24h >= 0 %}up{% else %}down{% endif %}">
+            {% if coin.price_change_percentage_24h >= 0 %}+{% endif %}{{ coin.price_change_percentage_24h|floatformat:2 }}%
+          </td>
+          <td class="{% if coin.price_change_percentage_7d_in_currency >= 0 %}up{% else %}down{% endif %}">
+            {% if coin.price_change_percentage_7d_in_currency >= 0 %}+{% endif %}{{ coin.price_change_percentage_7d_in_currency|floatformat:2 }}%
+          </td>
+          <td class="price">${{ coin.market_cap|floatformat:0 }}</td>
+          <td class="price">${{ coin.total_volume|floatformat:0 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="icon">📡</div>
+    <h3>No results</h3>
+    <p>{% if query %}No coins matched "{{ query }}".{% else %}API unavailable — please try again.{% endif %}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

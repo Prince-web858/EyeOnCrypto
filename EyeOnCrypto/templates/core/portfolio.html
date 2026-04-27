@@ -1,0 +1,93 @@
+{% extends 'core/base.html' %}
+{% block title %}Portfolio — EyeOnCrypto{% endblock %}
+{% block nav_port %}active{% endblock %}
+{% block coin_ids %}<script>const COIN_IDS = {{ coin_ids_json|safe }};</script>{% endblock %}
+
+{% block content %}
+<div class="page-wrap">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:1.25rem;">
+    <div class="section-title" style="margin-bottom:0;"><span class="dot"></span> My Portfolio</div>
+    <span id="live-status" style="font-size:0.72rem;color:var(--muted);">{% if entries %}Connecting…{% endif %}</span>
+  </div>
+
+  <!-- Summary -->
+  <div class="portfolio-summary">
+    <div class="ps-card">
+      <div class="ps-label">Total Invested</div>
+      <div class="ps-value" id="total-invested" data-value="{{ total_invested|floatformat:2 }}">${{ total_invested|floatformat:2 }}</div>
+    </div>
+    <div class="ps-card">
+      <div class="ps-label">Current Value</div>
+      <div class="ps-value" id="total-current">${{ total_current|floatformat:2 }}</div>
+    </div>
+    <div class="ps-card">
+      <div class="ps-label">Total P&amp;L</div>
+      <div class="ps-value {% if pnl >= 0 %}up{% else %}down{% endif %}" id="pnl-total">
+        {% if pnl >= 0 %}+{% endif %}${{ pnl|floatformat:2 }}
+      </div>
+    </div>
+  </div>
+
+  {% if entries %}
+  <div class="data-table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Coin</th><th>Qty</th><th>Buy Price</th><th>Invested</th><th>Current Price</th><th>Current Value</th><th>P&amp;L</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for entry in entries %}
+        <tr>
+          <td>
+            <a href="{% url 'coin_detail' entry.coin_id %}" style="text-decoration:none;color:inherit;">
+              <div class="coin-name-cell">
+                <div>
+                  <div class="name">{{ entry.coin_name }}</div>
+                  <div class="sym">{{ entry.coin_symbol }}</div>
+                </div>
+              </div>
+            </a>
+          </td>
+          <td class="price">{{ entry.quantity }}</td>
+          <td class="price">${{ entry.buy_price|floatformat:2 }}</td>
+          <td class="price">${{ entry.invested|floatformat:2 }}</td>
+          <td class="price" data-price-id="{{ entry.coin_id }}">
+            {% for cid, d in live.items %}{% if cid == entry.coin_id %}${{ d.price|floatformat:4 }}{% endif %}{% endfor %}
+          </td>
+          <td class="price"
+              data-portval-id="{{ entry.coin_id }}"
+              data-qty="{{ entry.quantity }}">
+            {% for cid, d in live.items %}{% if cid == entry.coin_id %}
+            ${{ d.price|floatformat:2 }}
+            {% endif %}{% endfor %}
+          </td>
+          <td data-pnl-id="{{ entry.coin_id }}"
+              data-qty="{{ entry.quantity }}"
+              data-buy-price="{{ entry.buy_price }}">
+            {% for cid, d in live.items %}{% if cid == entry.coin_id %}
+            {% with pnl_val=d.price|floatformat:2 %}
+            <span class="neutral">—</span>
+            {% endwith %}
+            {% endif %}{% endfor %}
+          </td>
+          <td>
+            <form method="POST" action="{% url 'portfolio_delete' entry.pk %}"
+                  onsubmit="return confirm('Remove this entry?')">
+              {% csrf_token %}
+              <button type="submit" class="btn-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="icon">💼</div>
+    <h3>No portfolio entries yet</h3>
+    <p>Go to any coin's detail page and add it to your portfolio.</p>
+    <a class="btn-accent" href="{% url 'markets' %}" style="margin-top:1rem;display:inline-block;">Browse Markets</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

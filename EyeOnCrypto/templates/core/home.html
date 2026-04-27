@@ -1,0 +1,115 @@
+{% extends 'core/base.html' %}
+{% block title %}EyeOnCrypto — Crypto Dashboard{% endblock %}
+{% block nav_home %}active{% endblock %}
+{% block coin_ids %}<script>const COIN_IDS = {{ coin_ids_json|safe }};</script>{% endblock %}
+
+{% block content %}
+<div class="page-wrap">
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>Track Every <span class="highlight">Crypto Move</span><br>In Real Time</h1>
+    <p>Live prices, market trends, portfolio tracking, and the latest crypto news — all in one place.</p>
+    <a class="btn-accent" href="{% url 'live_prices' %}" style="margin-right:0.75rem;">● Live Prices</a>
+    <a class="btn-outline" href="{% url 'markets' %}">View All Markets</a>
+  </div>
+
+  <!-- Global Stats -->
+  {% if global_data %}
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total Market Cap</div>
+      <div class="stat-value">${{ global_data.total_market_cap.usd|floatformat:0 }} <small>USD</small></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">24h Volume</div>
+      <div class="stat-value">${{ global_data.total_volume.usd|floatformat:0 }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">BTC Dominance</div>
+      <div class="stat-value">{{ global_data.market_cap_percentage.btc|floatformat:1 }}<small>%</small></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Active Cryptos</div>
+      <div class="stat-value">{{ global_data.active_cryptocurrencies|default:"—" }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Mkt Cap Change 24h</div>
+      {% with chg=global_data.market_cap_change_percentage_24h_usd %}
+      <div class="stat-value {% if chg >= 0 %}up{% else %}down{% endif %}">
+        {% if chg >= 0 %}+{% endif %}{{ chg|floatformat:2 }}<small>%</small>
+      </div>
+      {% endwith %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Trending -->
+  {% if trending %}
+  <div class="section-title"><span class="dot"></span> Trending Now</div>
+  <div class="trending-strip">
+    {% for item in trending %}{% with c=item.item %}
+    <a class="trend-pill" href="{% url 'coin_detail' c.id %}">
+      <img src="{{ c.small }}" alt="{{ c.name }}">
+      {{ c.name }}<span style="color:var(--muted);font-size:0.7rem;">{{ c.symbol }}</span>
+    </a>
+    {% endwith %}{% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Top 10 Table with live update hooks -->
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;">
+    <div class="section-title" style="margin-bottom:0;"><span class="dot"></span> Top 10 by Market Cap</div>
+    <span id="live-status" style="font-size:0.72rem;color:var(--muted);">Connecting…</span>
+  </div>
+
+  {% if coins %}
+  <div class="coin-table-wrap">
+    <table class="coin-table">
+      <thead>
+        <tr>
+          <th>#</th><th style="text-align:left;">Coin</th>
+          <th>Price</th><th>1h %</th><th>24h %</th><th>7d %</th><th>Market Cap</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for coin in coins %}
+        <tr onclick="location.href='{% url 'coin_detail' coin.id %}'">
+          <td><span class="rank-badge">{{ coin.market_cap_rank }}</span></td>
+          <td>
+            <div class="coin-name-cell">
+              <img src="{{ coin.image }}" alt="{{ coin.name }}">
+              <div><div class="name">{{ coin.name }}</div><div class="sym">{{ coin.symbol }}</div></div>
+            </div>
+          </td>
+          <td class="price" data-price-id="{{ coin.id }}">${{ coin.current_price|floatformat:2 }}</td>
+          <td data-change1h-id="{{ coin.id }}"
+              class="{% if coin.price_change_percentage_1h_in_currency >= 0 %}up{% else %}down{% endif %}">
+            {% if coin.price_change_percentage_1h_in_currency >= 0 %}+{% endif %}{{ coin.price_change_percentage_1h_in_currency|floatformat:2 }}%
+          </td>
+          <td data-change-id="{{ coin.id }}"
+              class="{% if coin.price_change_percentage_24h >= 0 %}up{% else %}down{% endif %}">
+            {% if coin.price_change_percentage_24h >= 0 %}+{% endif %}{{ coin.price_change_percentage_24h|floatformat:2 }}%
+          </td>
+          <td class="{% if coin.price_change_percentage_7d_in_currency >= 0 %}up{% else %}down{% endif %}">
+            {% if coin.price_change_percentage_7d_in_currency >= 0 %}+{% endif %}{{ coin.price_change_percentage_7d_in_currency|floatformat:2 }}%
+          </td>
+          <td class="price">${{ coin.market_cap|floatformat:0 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div style="text-align:center;margin-top:1.25rem;">
+    <a class="btn-outline" href="{% url 'markets' %}">View All 100 →</a>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="icon">📡</div>
+    <h3>CoinGecko API Unavailable</h3>
+    <p>Could not fetch live prices. Please try again shortly.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

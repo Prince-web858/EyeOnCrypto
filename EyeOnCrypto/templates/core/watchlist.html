@@ -1,0 +1,75 @@
+{% extends 'core/base.html' %}
+{% block title %}Watchlist — EyeOnCrypto{% endblock %}
+{% block nav_watch %}active{% endblock %}
+{% block coin_ids %}<script>const COIN_IDS = {{ coin_ids_json|safe }};</script>{% endblock %}
+
+{% block content %}
+<div class="page-wrap">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:1.25rem;">
+    <div class="section-title" style="margin-bottom:0;"><span class="dot"></span> My Watchlist</div>
+    <span id="live-status" style="font-size:0.72rem;color:var(--muted);">{% if items %}Connecting…{% endif %}</span>
+  </div>
+
+  {% if items %}
+  <div class="data-table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Coin</th><th>Price (USD)</th><th>1h %</th><th>24h %</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>
+            <a href="{% url 'coin_detail' item.coin_id %}" style="text-decoration:none;color:inherit;">
+              <div class="coin-name-cell">
+                <div>
+                  <div class="name">{{ item.coin_name }}</div>
+                  <div class="sym">{{ item.coin_symbol }}</div>
+                </div>
+              </div>
+            </a>
+          </td>
+          <td class="price" data-price-id="{{ item.coin_id }}">
+            {% for cid, d in live.items %}{% if cid == item.coin_id %}${{ d.price|floatformat:4 }}{% endif %}{% endfor %}
+            {% if not item.coin_id in live %}—{% endif %}
+          </td>
+          <td data-change1h-id="{{ item.coin_id }}">
+            {% for cid, d in live.items %}{% if cid == item.coin_id %}
+            <span class="{% if d.change_1h >= 0 %}up{% else %}down{% endif %}">
+              {% if d.change_1h >= 0 %}+{% endif %}{{ d.change_1h|floatformat:2 }}%
+            </span>
+            {% endif %}{% endfor %}
+          </td>
+          <td data-change-id="{{ item.coin_id }}">
+            {% for cid, d in live.items %}{% if cid == item.coin_id %}
+            <span class="{% if d.change_24h >= 0 %}up{% else %}down{% endif %}">
+              {% if d.change_24h >= 0 %}+{% endif %}{{ d.change_24h|floatformat:2 }}%
+            </span>
+            {% endif %}{% endfor %}
+          </td>
+          <td>
+            <form method="POST" action="{% url 'watchlist_toggle' %}" style="display:inline;">
+              {% csrf_token %}
+              <input type="hidden" name="coin_id"     value="{{ item.coin_id }}">
+              <input type="hidden" name="coin_name"   value="{{ item.coin_name }}">
+              <input type="hidden" name="coin_symbol" value="{{ item.coin_symbol }}">
+              <button type="submit" class="btn-danger">Remove</button>
+            </form>
+            <a class="btn-outline" href="{% url 'coin_detail' item.coin_id %}"
+               style="margin-left:0.5rem;font-size:0.78rem;padding:0.38rem 0.8rem;">View</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="icon">⭐</div>
+    <h3>Your watchlist is empty</h3>
+    <p>Browse the markets and star coins you want to track.</p>
+    <a class="btn-accent" href="{% url 'markets' %}" style="margin-top:1rem;display:inline-block;">Browse Markets</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

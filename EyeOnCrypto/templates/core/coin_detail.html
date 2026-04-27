@@ -1,0 +1,168 @@
+{% extends 'core/base.html' %}
+{% block title %}{{ coin.name }} — EyeOnCrypto{% endblock %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block coin_ids %}<script>const COIN_IDS = [{{ coin_id_json|safe }}];</script>{% endblock %}
+
+{% block content %}
+<div class="page-wrap">
+  <div style="margin-bottom:1.5rem;">
+    <a href="{% url 'markets' %}" style="color:var(--muted);text-decoration:none;font-size:0.82rem;">← Back to Markets</a>
+  </div>
+
+  <!-- Hero -->
+  <div class="detail-hero">
+    <img src="{{ coin.image.large }}" alt="{{ coin.name }}">
+    <div>
+      <h1>{{ coin.name }}</h1>
+      <div class="sym">{{ coin.symbol|upper }} · Rank #{{ coin.market_cap_rank }}</div>
+    </div>
+    <div style="margin-left:auto;text-align:right;">
+      <div class="live-price" data-price-id="{{ coin.id }}">${{ coin.market_data.current_price.usd|floatformat:4 }}</div>
+      <div data-change-id="{{ coin.id }}"
+           class="{% if coin.market_data.price_change_percentage_24h >= 0 %}up{% else %}down{% endif %}"
+           style="font-size:1rem;margin-top:0.2rem;">
+        {% with chg=coin.market_data.price_change_percentage_24h %}
+        {% if chg >= 0 %}▲{% else %}▼{% endif %} {{ chg|floatformat:2 }}% (24h)
+        {% endwith %}
+      </div>
+      <div id="live-status" style="font-size:0.7rem;margin-top:0.35rem;color:var(--muted);">Connecting…</div>
+    </div>
+  </div>
+
+  <!-- Action buttons -->
+  <div style="display:flex;gap:0.75rem;margin-bottom:2rem;flex-wrap:wrap;">
+    {% if user.is_authenticated %}
+    <button id="watchlist-btn"
+      class="{% if in_watchlist %}btn-accent{% else %}btn-outline{% endif %}"
+      data-coin-id="{{ coin.id }}" data-coin-name="{{ coin.name }}" data-coin-symbol="{{ coin.symbol }}">
+      {% if in_watchlist %}★ Remove from Watchlist{% else %}☆ Add to Watchlist{% endif %}
+    </button>
+    <button class="btn-outline" id="open-portfolio-modal">+ Add to Portfolio</button>
+    {% else %}
+    <a class="btn-outline" href="{% url 'login' %}">Login to Track</a>
+    {% endif %}
+  </div>
+
+  <!-- Stats -->
+  <div class="info-grid">
+    <div class="info-box"><div class="ib-label">Market Cap</div><div class="ib-value">${{ coin.market_data.market_cap.usd|floatformat:0 }}</div></div>
+    <div class="info-box"><div class="ib-label">24h Volume</div><div class="ib-value">${{ coin.market_data.total_volume.usd|floatformat:0 }}</div></div>
+    <div class="info-box"><div class="ib-label">Circulating Supply</div><div class="ib-value">{{ coin.market_data.circulating_supply|floatformat:0 }}</div></div>
+    <div class="info-box"><div class="ib-label">All-Time High</div><div class="ib-value">${{ coin.market_data.ath.usd|floatformat:2 }}</div></div>
+    <div class="info-box"><div class="ib-label">All-Time Low</div><div class="ib-value">${{ coin.market_data.atl.usd|floatformat:4 }}</div></div>
+    <div class="info-box"><div class="ib-label">24h High / Low</div><div class="ib-value">${{ coin.market_data.high_24h.usd|floatformat:2 }} / ${{ coin.market_data.low_24h.usd|floatformat:2 }}</div></div>
+  </div>
+
+  <!-- Chart with tabs -->
+  <div class="chart-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;">
+      <div style="font-family:var(--font-head);font-weight:700;">Price Chart</div>
+      <div class="chart-tabs">
+        <button class="chart-tab active" onclick="switchChart('7d', this)">7D</button>
+        <button class="chart-tab"        onclick="switchChart('30d', this)">30D</button>
+      </div>
+    </div>
+    <canvas id="priceChart" height="90"></canvas>
+  </div>
+
+  <!-- Description -->
+  {% if coin.description.en %}
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:2rem;">
+    <div class="section-title" style="font-size:1.1rem;margin-bottom:0.75rem;"><span class="dot"></span> About {{ coin.name }}</div>
+    <div style="font-size:0.85rem;color:var(--muted);line-height:1.75;">{{ coin.description.en|truncatewords:120|safe }}</div>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- Portfolio modal -->
+{% if user.is_authenticated %}
+<div class="modal-overlay" id="portfolio-modal">
+  <div class="modal-box">
+    <h3>Add {{ coin.name }} to Portfolio</h3>
+    <form method="POST" action="{% url 'portfolio_add' %}">
+      {% csrf_token %}
+      <input type="hidden" name="coin_id"     value="{{ coin.id }}">
+      <input type="hidden" name="coin_name"   value="{{ coin.name }}">
+      <input type="hidden" name="coin_symbol" value="{{ coin.symbol }}">
+      <div class="form-group">
+        <label>Quantity</label>
+        <input type="number" step="any" name="quantity" class="form-control" placeholder="e.g. 0.5" required>
+      </div>
+      <div class="form-group">
+        <label>Buy Price (USD)</label>
+        <input type="number" step="any" name="buy_price" class="form-control"
+               placeholder="e.g. {{ coin.market_data.current_price.usd|floatformat:2 }}" required>
+      </div>
+      <div style="display:flex;gap:0.75rem;margin-top:1.25rem;">
+        <button type="submit" class="btn-accent" style="flex:1;">Add Entry</button>
+        <button type="button" class="btn-outline" id="close-modal" style="flex:1;">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const prices7d  = {{ prices_7d|safe }};
+const labels7d  = {{ labels_7d|safe }};
+const prices30d = {{ prices_30d|safe }};
+const labels30d = {{ labels_30d|safe }};
+
+function buildDataset(prices, color) {
+  return [{
+    data: prices,
+    borderColor: color,
+    borderWidth: 2,
+    pointRadius: 0,
+    fill: true,
+    backgroundColor: ctx => {
+      const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 300);
+      g.addColorStop(0, color === '#00e676' ? 'rgba(0,230,118,0.18)' : 'rgba(255,23,68,0.18)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      return g;
+    },
+    tension: 0.4,
+  }];
+}
+
+function getColor(prices) {
+  return (prices.length > 1 && prices[prices.length-1] >= prices[0]) ? '#00e676' : '#ff1744';
+}
+
+const chartOptions = {
+  responsive: true,
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      mode: 'index', intersect: false,
+      callbacks: { label: ctx => ' $' + ctx.parsed.y.toLocaleString() }
+    }
+  },
+  scales: {
+    x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', maxTicksLimit: 7 }},
+    y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', callback: v => '$' + v.toLocaleString() }}
+  }
+};
+
+let chart = new Chart(document.getElementById('priceChart'), {
+  type: 'line',
+  data: { labels: labels7d, datasets: buildDataset(prices7d, getColor(prices7d)) },
+  options: chartOptions,
+});
+
+function switchChart(range, btn) {
+  document.querySelectorAll('.chart-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  const p = range === '7d' ? prices7d : prices30d;
+  const l = range === '7d' ? labels7d  : labels30d;
+  chart.data.labels   = l;
+  chart.data.datasets = buildDataset(p, getColor(p));
+  chart.update();
+}
+</script>
+{% endblock %}
